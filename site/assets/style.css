@@ -341,3 +341,5 @@ picture{display:contents}
 #work .panel[data-panel="0"] .name{font-size:clamp(2.4rem,1.3rem + 2.6vw,3.9rem);text-shadow:0 0 14px color-mix(in oklab,var(--accent) 70%,transparent),0 0 42px color-mix(in oklab,var(--accent) 45%,transparent)}
 #work .panel[data-panel="0"] .figures dd{color:#e6f4ff;text-shadow:0 0 12px color-mix(in oklab,var(--accent) 80%,transparent),0 0 34px color-mix(in oklab,var(--accent) 55%,transparent)}
 #work .panel[data-panel="0"] .logo{box-shadow:0 0 0 1px color-mix(in oklab,var(--accent) 55%,transparent),0 0 26px -4px color-mix(in oklab,var(--accent) 60%,transparent)}
+
+

@@ -33,7 +33,7 @@ def work_panel(n, p):
 <h3 id="work-{n}" class="display name">{e(p["name"])}</h3><p class="url mono-label">{e(p["url"][0])}</p></div></header>
 <p class="pitch" style="--i: 1">{pitch}</p>
 <dl class="figures" style="--i: 2">{figs}</dl>
-<div class="rest"><dl class="specs" style="--i: 3">{specs}</dl>{links(p["links"])}</div></article>'''
+<div class="rest"><dl class="specs" style="--i: 3">{specs}</dl></div></article>'''
 
 def skill_panel(n, p):
     rows = []
@@ -102,14 +102,12 @@ page = f'''<!DOCTYPE html>
 <h2 class="display name" data-quiet>{e(A["name"])}</h2>
 <p class="meta mono-label" data-quiet>{e(A["meta"])}</p>
 <p class="line" data-quiet>{e(A["line"])}</p>
-<ul class="icons" data-quiet>{"".join(icon_item(*x) for x in A["icons"])}</ul>
 </div>
 <div class="zone person" data-zone="person" data-theme="studio">
 <span class="pic face" data-face><img src="img/miguel.webp" width="352" height="352" alt="Miguel Ramirez" fetchpriority="high"><span class="ring" aria-hidden="true"></span><span class="ring sweep" aria-hidden="true"></span></span>
 <h2 class="display name">{e(P["name"])}</h2>
 <p class="meta mono-label">{e(P["meta"])}</p>
 <p class="line">{e(P["line"])}</p>
-<ul class="named">{"".join(f'<li><a href="{e(h)}" target="_blank" rel="noopener me">{ic(i)}{e(l)}</a></li>' for l, h, i in P["named"])}</ul>
 </div>
 <ol class="rail mirror" aria-label="Miguel in numbers" data-quiet>{"".join(f'<li><span class="yr">{e(a)}</span><span class="what">{e(b)}</span></li>' for a, b in C.NUMBERS)}</ol>
 <ol class="rail timeline" data-theme="studio" aria-label="Career">{"".join(f'<li><span class="yr">{e(a)}</span><span class="what">{e(b)}</span></li>' for a, b in C.CAREER)}</ol>
