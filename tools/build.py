@@ -100,7 +100,7 @@ page = f'''<!DOCTYPE html>
 <img class="arms" src="img/emblem.svg" width="756" height="849" alt="" decoding="async" fetchpriority="low">
 <button class="pill door mono-label" type="button" data-to="skills" aria-controls="skills" aria-expanded="false"><span class="dot"></span>See what I bring{lucide(ICONS["chev"], 12)}</button>
 <div class="zone alias" data-zone="alias">
-<span class="pic coin" data-coin><picture><source type="image/webp" srcset="img/miggy-coin.webp"><img src="img/miggy-coin.png" width="704" height="704" alt="Miggy avatar, a gold runed M coin" fetchpriority="high"></picture></span>
+<span class="pic coin" data-coin><picture><source type="image/webp" srcset="img/miggy-coin.webp"><img src="img/miggy-coin.png" width="704" height="704" alt="Miggy avatar, a frosted glass M coin with a planet horizon" fetchpriority="high"></picture></span>
 <h2 class="display name" data-quiet>{e(A["name"])}</h2>
 <p class="meta mono-label" data-quiet>{e(A["meta"])}</p>
 <p class="line" data-quiet>{e(A["line"])}</p>
