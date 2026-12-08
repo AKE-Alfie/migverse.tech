@@ -1,3 +1,6 @@
 node_modules/
 ref/
+shots/orig-*
+shots/compare-*
+src/__pycache__/
 *.log
