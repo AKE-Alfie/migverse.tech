@@ -100,14 +100,13 @@ page = f'''<!DOCTYPE html>
 <img class="arms" src="img/emblem.svg" width="756" height="849" alt="" decoding="async" fetchpriority="low">
 <button class="pill door mono-label" type="button" data-to="skills" aria-controls="skills" aria-expanded="false"><span class="dot"></span>See what I bring{lucide(ICONS["chev"], 12)}</button>
 <div class="zone alias" data-zone="alias">
-<span class="pic coin" data-coin><picture><source type="image/webp" srcset="img/miggy-coin.webp"><img src="img/miggy-coin.png" width="704" height="704" alt="Miggy avatar, a frosted glass M coin with a planet horizon" fetchpriority="high"></picture></span>
 <h2 class="display name" data-quiet>{e(A["name"])}</h2>
 <p class="meta mono-label" data-quiet>{e(A["meta"])}</p>
 <p class="line" data-quiet>{e(A["line"])}</p>
 <ul class="icons" data-quiet>{"".join(icon_item(*x) for x in A["icons"])}</ul>
 </div>
 <div class="zone person" data-zone="person" data-theme="studio">
-<span class="pic face" data-face><img src="img/miguel.webp" width="352" height="352" alt="Miguel Ramirez" fetchpriority="high"></span>
+<span class="pic face" data-face><img src="img/miguel.webp" width="352" height="352" alt="Miguel Ramirez" fetchpriority="high"><span class="ring" aria-hidden="true"></span><span class="ring sweep" aria-hidden="true"></span></span>
 <h2 class="display name">{e(P["name"])}</h2>
 <p class="meta mono-label">{e(P["meta"])}</p>
 <p class="line">{e(P["line"])}</p>

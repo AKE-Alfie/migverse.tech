@@ -72,7 +72,7 @@ for (const sp of spreads) {
 
 // Mobile hero: open centred on the two portraits
 const small = matchMedia('(max-width: 760px)');
-const coin = scenes.hero.querySelector('[data-coin]'), face = scenes.hero.querySelector('[data-face]');
+const face = scenes.hero.querySelector('[data-face]'), coin = scenes.hero.querySelector('[data-coin]') || face;
 let touched = false;
 function centre() {
   if (touched || !small.matches) return;

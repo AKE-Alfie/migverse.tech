@@ -310,3 +310,32 @@ picture{display:contents}
 /* Denora: only the two hero name headings ("Miggy", "Miguel Ramirez") */
 @font-face{font-family:"Denora";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/denora.woff2) format("woff2"),url(../fonts/denora.woff) format("woff")}
 .hero .name{font-family:"Denora","Geist",serif;font-weight:400;letter-spacing:0;line-height:1.1}
+
+/* Hero: coin avatar removed, the profile photo is centred where the pair was */
+@media (min-width:761px){
+  .face{place-self:center;margin-top:0}
+}
+@media (max-width:760px){
+  .face{order:8;margin:13px 0 14px}
+}
+
+/* Thin blue horizon ring around the profile photo: soft pulsing bloom + slow light sweep (CSS only) */
+.face{position:relative}
+.face .ring{position:absolute;inset:-9px;border-radius:50%;pointer-events:none;padding:2px;
+  background:conic-gradient(from 0deg,#79b8ffcc 0deg,#79b8ffcc 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  filter:drop-shadow(0 0 4px #7cbcff) drop-shadow(0 0 14px #4f9dffb3);
+  animation:ringPulse 3.6s ease-in-out infinite}
+.face .ring.sweep{padding:3px;inset:-10px;
+  background:conic-gradient(from 0deg,transparent 0deg,transparent 240deg,#9fd0ff00 270deg,#cfe6ff 335deg,#ffffff 350deg,#9fd0ff00 360deg);
+  filter:drop-shadow(0 0 6px #b8dcff);
+  animation:ringSweep 7.2s linear infinite}
+@keyframes ringPulse{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes ringSweep{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  .face .ring{animation:none;opacity:.85}
+  .face .ring.sweep{display:none}
+}

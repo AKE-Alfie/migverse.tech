@@ -262,7 +262,8 @@ if (gl) {
   };
   let palCur = PAL.skills.map(w => w.map(c => c.slice()));
   const FAR = [1e7, 1e7, 0];
-  const coinEl = document.querySelector('[data-coin]'), faceEl = document.querySelector('[data-face]');
+  // Hero coin avatar removed: a virtual coin keeps the old coin->photo offset, so the seam and exit motion are unchanged.
+  const coinEl = document.querySelector('[data-coin]') || document.querySelector('[data-face]'), faceEl = document.querySelector('[data-face]');
   const panelEls = {}, quietEls = {};
   const heroQuietEls = [...document.querySelectorAll('.hero [data-quiet]')];
   const boxW = [];
@@ -318,16 +319,20 @@ if (gl) {
     const narrow = W <= 760;
     const coin = coinEl.getBoundingClientRect();
     const face = faceEl.getBoundingClientRect();
-    const fx = face.left + face.width / 2, fy = face.top + face.height / 2;
+    let fx = face.left + face.width / 2, fy = face.top + face.height / 2;
+    let kx = coin.left + coin.width / 2, ky = coin.top + coin.height / 2;
+    if (coinEl === faceEl) {   // no coin: photo sits centred where the pair's midpoint was
+      const ox = face.width * (narrow ? 0.178 : 0.359), oy = face.width * (narrow ? 0.352 : 0.139);
+      kx = fx - ox; ky = fy - oy; fx += ox; fy += oy;
+    }
     let world;
     {
-      const kx = coin.left + coin.width / 2, ky = coin.top + coin.height / 2;
       let dx = fx - kx, dy = fy - ky; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
       const big = Math.max(W, H) * 1.4;
       world = [(kx + fx) / 2 + dx * big, (ky + fy) / 2 + dy * big, big];
     }
     // exit direction: from the coin through the face, so the studio slides away past Miguel
-    const ccx = coin.left + coin.width / 2, ccy = coin.top + coin.height / 2;
+    const ccx = kx, ccy = ky;
     let ex = fx - ccx, ey = fy - ccy; const el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el;
     const travel = Math.hypot(W, H) + 600 * s;
     const faceC = [fx + ex * travel * out, fy + ey * travel * out, face.width / 2];
