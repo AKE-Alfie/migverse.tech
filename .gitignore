@@ -4,3 +4,8 @@ shots/orig-*
 shots/compare-*
 src/__pycache__/
 *.log
+shots/
+tools/*
+!tools/build.py
+!tools/make-photo.py
+!tools/assets.js
