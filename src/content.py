@@ -13,14 +13,14 @@ SITE = dict(
 
 ALIAS = dict(
     name="Miggy",
-    meta="Online as Miggy",
-    line="Off the clock I build addons for WoW Forever, tinker with robots and keep learning AI.",
+    meta="Online since 2012",
+    line="Off the clock I build AI agents and automations, wiring models into tools that get real work done.",
     # (label, href or None for copy button, icon). Add GitHub / CurseForge / Discord here when Miguel shares them (TODO).
     icons=[("LinkedIn", LINKEDIN, "linkedin"), ("Email", "mailto:" + EMAIL, "mail")],
 )
 
 PERSON = dict(
-    name="Miguel",
+    name="Miguel Ramirez",
     meta="Open to new roles",
     line="California-based IT professional. Twelve years in IT, from the service desk queue to identity, endpoints and ITSM.",
     named=[("LinkedIn", LINKEDIN, "linkedin")],

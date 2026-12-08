@@ -49,7 +49,7 @@ def skill_panel(n, p):
 
 def back():
     return ('<button class="flip back" type="button" data-to="hero" data-quiet><span class="marks round">'
-            '<img src="img/miggy-coin.svg" width="26" height="26" alt=""><img src="img/miguel-64.webp" width="26" height="26" alt=""></span>Back</button>')
+            '<picture><source type="image/webp" srcset="img/miggy-coin-64.webp"><img src="img/miggy-coin-64.png" width="64" height="64" alt=""></picture><img src="img/miguel-64.webp" width="26" height="26" alt=""></span>Back</button>')
 
 def spread(scene, title, panels, extra=""):
     pager = "".join(f'<button type="button" data-page="{i}" aria-label="{e(p["name"])}"></button>' for i, p in enumerate(panels))
@@ -90,7 +90,7 @@ page = f'''<!DOCTYPE html>
 <div class="stage" id="top" data-view="hero">
 <canvas class="field" aria-hidden="true"></canvas>
 <header class="top">
-<a class="brand" href="/" aria-label="{e(S["brand"])} home"><img src="img/miggy-coin.svg" width="22" height="22" alt=""><span>{e(S["brand"])}</span></a>
+<a class="brand" href="/" aria-label="{e(S["brand"])} home"><picture><source type="image/webp" srcset="img/miggy-coin-64.webp"><img src="img/miggy-coin-64.png" width="64" height="64" alt=""></picture><span>{e(S["brand"])}</span></a>
 <nav class="nav" aria-label="Site"><a class="ext" href="{C.LINKEDIN}" aria-label="Miguel on LinkedIn" target="_blank" rel="noopener me">{ic("linkedin", 14)}{arrow(11)}</a><a class="ext" href="mailto:{C.EMAIL}" aria-label="Email Miguel">{ic("mail", 15)}{arrow(11)}</a></nav>
 </header>
 <div class="views">
@@ -99,7 +99,7 @@ page = f'''<!DOCTYPE html>
 <img class="arms" src="img/emblem.svg" width="756" height="849" alt="" decoding="async" fetchpriority="low">
 <button class="pill door mono-label" type="button" data-to="skills" aria-controls="skills" aria-expanded="false"><span class="dot"></span>See what I bring{lucide(ICONS["chev"], 12)}</button>
 <div class="zone alias" data-zone="alias">
-<span class="pic coin" data-coin><img src="img/miggy-coin.svg" width="352" height="352" alt="Miggy avatar, a gold M coin" fetchpriority="high"></span>
+<span class="pic coin" data-coin><picture><source type="image/webp" srcset="img/miggy-coin.webp"><img src="img/miggy-coin.png" width="704" height="704" alt="Miggy avatar, a gold runed M coin" fetchpriority="high"></picture></span>
 <h2 class="display name" data-quiet>{e(A["name"])}</h2>
 <p class="meta mono-label" data-quiet>{e(A["meta"])}</p>
 <p class="line" data-quiet>{e(A["line"])}</p>
