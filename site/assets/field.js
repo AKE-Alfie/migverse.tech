@@ -18,7 +18,9 @@ uniform vec3 uWorld, uFace, uL, uR;
 uniform vec3 uAccL, uAccR;
 uniform vec3 uRimL, uBandL, uDeepL, uGndL, uRimR, uBandR, uDeepR, uGndR;
 uniform vec2 uPar;       // pointer parallax offset (CSS px) for the work cone's dither
-uniform float uParOn;    // 1 = work spread shown
+uniform float uParOn;    // 1 = pointer effects enabled (any view, fine pointer, motion allowed)
+uniform vec2 uMouse;     // pointer position, CSS px, y down (lerped)
+uniform vec4 uRip[4];    // click ripples: x, y (CSS px), start time, active
 uniform vec4 uQ[${MAXQ}];
 uniform int uQN;
 uniform float uQW[${MAXQ}];
@@ -38,6 +40,24 @@ float vnoise(vec2 p){
   return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 float starB(vec2 c, float q){ return q > 0.45 && h2(c, 41.0) < 0.0014 * q ? 0.3 + 0.6 * h2(c, 42.0) : 0.0; }
+// depth layer: stars sample the noise at a larger pointer offset than the dither band
+vec2 starCell(vec2 c){ return c - floor(uPar * 1.9 * uParOn / uCell + 0.5); }
+// cursor glow + click ripples: returns an additive brightness for this pixel (only outside the worlds)
+float interact(vec2 p){
+  float s = uS;
+  float g = 0.0;
+  float dm = length(p - uMouse) / (170.0 * s);
+  g += exp(-dm * dm) * 0.22;
+  for (int i = 0; i < 4; i++) {
+    if (uRip[i].w < 0.5) continue;
+    float age = uTime - uRip[i].z;
+    if (age < 0.0 || age > 1.6) continue;
+    float r = age * 420.0 * s;
+    float band = (length(p - uRip[i].xy) - r) / (46.0 * s);
+    g += exp(-band * band) * (1.0 - age / 1.6) * 0.45;
+  }
+  return g * uParOn;
+}
 float quiet(vec2 p){
   float q = 1.0;
   for (int i = 0; i < ${MAXQ}; i++) {
@@ -135,7 +155,7 @@ vec3 lifted(vec2 fp, float cx, float lift, float w0, float w1, float q, float cx
   float beat = floor(uTime * 0.22 + h2(cl, 6.0) * 16.0);
   float thr = fract(ign(cl) + beat * 0.618034);
   float d = length(tc - (left ? uL.xy : uR.xy)) - (left ? uL.z : uR.z);
-  float star = starB(cl, q);
+  float star = starB(starCell(cl), q);
   return left ? nightO(d, q, thr, star, tc, uRimL, uBandL, uDeepL) : nightO(d, q, thr, star, tc, uRimR, uBandR, uDeepR);
 }
 // Each column glides between its two nearest whole-pixel lifts, on its own phase, so the climb is smooth.
@@ -159,9 +179,10 @@ vec3 night3(vec2 fp, vec2 p, vec2 c, float dh, float d0, float d1, bool hasH){
   float pick = h2(c, 5.0) * (wh + w0 + w1);
   float q = quiet(p);
   if (pick < wh) {
-    float beat = floor(uTime * 0.22 + h2(c, 6.0) * 16.0);
-    float thr = fract(ign(c) + beat * 0.618034);
-    return nightO(oh, q, thr, starB(c, q), p, LIMB, BLUE, VIOLET);
+    vec2 cs = c - floor(uPar * uParOn / uCell + 0.5);          // band noise drifts with the pointer
+    float beat = floor(uTime * 0.22 + h2(cs, 6.0) * 16.0);
+    float thr = fract(ign(cs) + beat * 0.618034);
+    return nightO(oh, q, thr, starB(starCell(c), q), p, LIMB, BLUE, VIOLET);
   }
   return rising(fp, uTime * 9.0 * uSpreadOn, w0, w1, q);
 }
@@ -190,7 +211,7 @@ void main(){
   else if (d1 < 0.0) col = groundP(-d1, uGndR, uRimR);
   else if (hasH && dh < 0.0) col = studio(p) + LIMB * (exp(dh / (5.0 * uS)) * 0.45 + exp(dh / (60.0 * uS)) * 0.06);
   // (phones use the same compositor: two huge worlds below the bottom edge, see frame())
-  else col = night3(fp, p, c, dh, d0, d1, hasH);
+  else { col = night3(fp, p, c, dh, d0, d1, hasH); col += interact(p) * (vec3(0.30) + col * 0.9); }
   float v = length(p - uRes * 0.5) / (1600.0 * uS);
   col *= max(1.0 - v * v * v, 0.2);
   col += (h2(c, 11.0 + floor(uTime * 12.0)) - 0.5) * 0.012;
@@ -250,7 +271,7 @@ if (gl) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = (p, n) => gl.getUniformLocation(p, n);
-  const u = Object.fromEntries(['uRes', 'uCell', 'uTime', 'uHeroOn', 'uSpreadOn', 'uWide', 'uS', 'uPan', 'uWorld', 'uFace', 'uL', 'uR', 'uAccL', 'uAccR', 'uQ', 'uQN', 'uRimL', 'uBandL', 'uDeepL', 'uGndL', 'uRimR', 'uBandR', 'uDeepR', 'uGndR', 'uPix', 'uQW', 'uPar', 'uParOn'].map(n => [n, U(prog, n)]));
+  const u = Object.fromEntries(['uRes', 'uCell', 'uTime', 'uHeroOn', 'uSpreadOn', 'uWide', 'uS', 'uPan', 'uWorld', 'uFace', 'uL', 'uR', 'uAccL', 'uAccR', 'uQ', 'uQN', 'uRimL', 'uBandL', 'uDeepL', 'uGndL', 'uRimR', 'uBandR', 'uDeepR', 'uGndR', 'uPix', 'uQW', 'uPar', 'uParOn', 'uMouse', 'uRip'].map(n => [n, U(prog, n)]));
   const pu = Object.fromEntries(['uRes', 'uTime', 'uCell', 'uS', 'uArc', 'uPS', 'uWorld', 'uBlock', 'uTint'].map(n => [n, U(pprog, n)]));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const phone = matchMedia('(max-width: 760px)');
@@ -266,7 +287,21 @@ if (gl) {
     if (e.pointerType === 'touch' || !fine.matches || reduce.matches) return;
     parTX = (e.clientX / innerWidth) * 2 - 1; parTY = (e.clientY / innerHeight) * 2 - 1;
   }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => { parTX = 0; parTY = 0; });
+  document.documentElement.addEventListener('pointerleave', () => { parTX = 0; parTY = 0; mouseIn = 0; });
+  // Cursor glow + click ripples (same gating as the parallax).
+  let mTX = -1e4, mTY = -1e4, mX = -1e4, mY = -1e4, mouseIn = 0, glowOn = 0;
+  const rips = [];   // {x, y, t}
+  const fxOK = () => fine.matches && !reduce.matches;
+  addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' || !fxOK()) return;
+    mTX = e.clientX; mTY = e.clientY; mouseIn = 1;
+  }, { passive: true });
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || !fxOK()) return;
+    if (e.target.closest && e.target.closest('a,button,input,textarea,select,summary,[role=button]')) return;
+    rips.push({ x: e.clientX, y: e.clientY, t: null });
+    if (rips.length > 4) rips.shift();
+  }, { passive: true });
   let accL = [0.55, 0.48, 1], accR = [0.79, 0.83, 0.9], accTL = accL, accTR = accR;
   // Background palettes of the two spread scenes, as in the original (rim / band / deep / ground per world).
   const PAL = {
@@ -390,10 +425,22 @@ if (gl) {
     gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uCell, CELL); gl.uniform1f(u.uPix, RS); gl.uniform1f(u.uS, s);
     gl.uniform1f(u.uTime, time); gl.uniform1f(u.uHeroOn, out < 1 ? 1 : 0); gl.uniform1f(u.uSpreadOn, inn > 0 ? 1 : 0);
     gl.uniform1f(u.uWide, wide ? 1 : 0); gl.uniform1f(u.uPan, pan);
-    const parWant = (spreadScene === 'work' && inn > 0.001 && fine.matches && !reduce.matches) ? 1 : 0;
+    const parWant = fxOK() ? 1 : 0;
     parOn += (parWant - parOn) * 0.05;
     parX += (parTX - parX) * 0.06; parY += (parTY - parY) * 0.06;
     gl.uniform2f(u.uPar, parX * 28 * s, parY * 28 * s); gl.uniform1f(u.uParOn, parOn);
+    if (mX < -1e3) { mX = mTX; mY = mTY; }
+    mX += (mTX - mX) * 0.12; mY += (mTY - mY) * 0.12;
+    glowOn += ((mouseIn && fxOK() ? 1 : 0) - glowOn) * 0.08;
+    gl.uniform2f(u.uMouse, glowOn > 0.01 ? mX : -1e4, glowOn > 0.01 ? mY : -1e4);
+    const rip = new Float32Array(16);
+    for (let i = 0; i < rips.length; i++) {
+      const r = rips[i];
+      if (r.t === null) r.t = time;
+      const alive = time - r.t < 1.6 && fxOK();
+      rip.set([r.x, r.y, r.t, alive ? 1 : 0], i * 4);
+    }
+    gl.uniform4fv(u.uRip, rip);
     gl.uniform3fv(u.uWorld, world); gl.uniform3fv(u.uFace, faceC);
     gl.uniform3fv(u.uL, L); gl.uniform3fv(u.uR, Rr); gl.uniform3fv(u.uAccL, accL); gl.uniform3fv(u.uAccR, accR);
     gl.uniform3fv(u.uRimL, palCur[0][0]); gl.uniform3fv(u.uBandL, palCur[0][1]); gl.uniform3fv(u.uDeepL, palCur[0][2]); gl.uniform3fv(u.uGndL, palCur[0][3]);
