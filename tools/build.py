@@ -76,7 +76,6 @@ page = f'''<!DOCTYPE html>
 <link rel="icon" href="favicon.png">
 <link rel="preload" href="assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/denora.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
 <link rel="canonical" href="{S["url"]}">
 <meta property="og:title" content="{e(S["title"])}">

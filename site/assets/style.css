@@ -307,9 +307,6 @@ picture{display:contents}
   .door::after,.flip::after{animation-iteration-count:1}
 }
 
-/* Denora: only the two hero name headings ("Miggy", "Miguel Ramirez") */
-@font-face{font-family:"Denora";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/denora.woff2) format("woff2"),url(../fonts/denora.woff) format("woff")}
-.hero .name{font-family:"Denora","Geist",serif;font-weight:400;letter-spacing:0;line-height:1.1}
 
 /* Hero: coin avatar removed, the profile photo is centred where the pair was */
 @media (min-width:761px){
