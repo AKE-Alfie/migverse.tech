@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 849" fill="none" stroke="#e4e6ee" stroke-width="5">
+<circle cx="378" cy="400" r="300"/><circle cx="378" cy="400" r="270" stroke-dasharray="4 14"/>
+<path d="M238 520V280h60l80 120 80-120h60v240h-56V374l-84 122-84-122v146z" stroke-width="7" stroke-linejoin="round"/>
+<path d="M118 400h-60M698 400h-60M378 100V40M378 760v-60"/>
+<path d="M170 760q208 70 416 0" stroke-width="6"/><text x="378" y="812" font-family="monospace" font-size="34" letter-spacing="14" text-anchor="middle" fill="#e4e6ee" stroke="none">MIGVERSE</text>
+</svg>
