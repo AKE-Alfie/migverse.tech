@@ -12,7 +12,6 @@ SITE = dict(
 )
 
 ALIAS = dict(
-    name="Miggy",
     meta="Online since 2012",
     line="Off the clock I build AI agents and automations, wiring models into tools that get real work done.",
     # (label, href or None for copy button, icon). Add GitHub / CurseForge / Discord here when Miguel shares them (TODO).
@@ -36,9 +35,9 @@ WORK = [
          pitch=["Five specialized AI agents run the IT ticket queue 24/7.", " Agent-built Android fleet for Vantedge: 60+ tablets."],
          figures=[("specialized agents", "5"), ("autonomous", "24/7"), ("tablets managed", "60+")],
          specs=[("Triage", "AI triage reads, labels and prioritizes tickets."),
-                ("Route", "Routes work to the right agent or owner."),
+                ("Route", "Routes, escalates and reports on the queue."),
                 ("Resolve", "Self-heals and auto-resolves routine issues."),
-                ("Escalate", "Escalates with context, reports on the queue."),
+                ("Teams", "Outside callers get a red alert; declines ping IT."),
                 ("Fleet", "Vantedge: 60+ tablets, zero-touch, secured.")],
          links=[("Talk to me on LinkedIn", LINKEDIN, True), ("Email", "mailto:" + EMAIL, False)]),
     dict(id="mfa", accent="#f0a64a", logo="img/mark-mfa.svg", name="IT Delivery", caret=False,

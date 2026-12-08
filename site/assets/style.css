@@ -343,3 +343,7 @@ picture{display:contents}
 #work .panel[data-panel="0"] .logo{box-shadow:0 0 0 1px color-mix(in oklab,var(--accent) 55%,transparent),0 0 26px -4px color-mix(in oklab,var(--accent) 60%,transparent)}
 
 
+
+/* Hero left side: "Miggy" heading removed; pull the subtitle + blurb up into its place (desktop) */
+@media (min-width:761px){.hero .alias .meta{grid-row:3/5;align-self:center;margin-top:-14px}.hero .alias .line{grid-row:5;align-self:start;margin-top:-30px}}
+@media (max-width:760px){.hero .alias .meta{margin-bottom:18px}}

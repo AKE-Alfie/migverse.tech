@@ -99,7 +99,6 @@ page = f'''<!DOCTYPE html>
 <img class="arms" src="img/emblem.svg" width="756" height="849" alt="" decoding="async" fetchpriority="low">
 <button class="pill door mono-label" type="button" data-to="skills" aria-controls="skills" aria-expanded="false"><span class="dot"></span>See what I bring{lucide(ICONS["chev"], 12)}</button>
 <div class="zone alias" data-zone="alias">
-<h2 class="display name" data-quiet>{e(A["name"])}</h2>
 <p class="meta mono-label" data-quiet>{e(A["meta"])}</p>
 <p class="line" data-quiet>{e(A["line"])}</p>
 </div>

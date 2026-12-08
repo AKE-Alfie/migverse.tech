@@ -17,6 +17,8 @@ uniform float uCell, uTime, uHeroOn, uSpreadOn, uWide, uS, uPan, uPix;
 uniform vec3 uWorld, uFace, uL, uR;
 uniform vec3 uAccL, uAccR;
 uniform vec3 uRimL, uBandL, uDeepL, uGndL, uRimR, uBandR, uDeepR, uGndR;
+uniform vec2 uPar;       // pointer parallax offset (CSS px) for the work cone's dither
+uniform float uParOn;    // 1 = work spread shown
 uniform vec4 uQ[${MAXQ}];
 uniform int uQN;
 uniform float uQW[${MAXQ}];
@@ -125,10 +127,11 @@ vec3 nightO(float d, float q, float thr, float star, vec2 cc, vec3 rim, vec3 ban
   return col;
 }
 // A second scene's night in dither-cell column cx, lifted by "lift" canvas px (the dither climbs ~9 px/s).
-vec3 lifted(vec2 fp, float cx, float lift, float w0, float w1, float q){
-  vec2 cl = vec2(cx, floor((fp.y + lift) / uCell));
-  vec2 tc = (cl + 0.5) * uCell - vec2(0.0, lift);
-  bool left = h2(cl, 5.0) * (w0 + w1) < w0;
+vec3 lifted(vec2 fp, float cx, float lift, float w0, float w1, float q, float cxs){
+  vec2 cl = vec2(cxs, floor((fp.y + lift - uParOn * uPar.y) / uCell));   // noise sampled at a pointer-shifted cell
+  vec2 cg = vec2(cx, floor((fp.y + lift) / uCell));                       // fixed cell: picks the limb, keeps the silhouette
+  vec2 tc = (cg + 0.5) * uCell - vec2(0.0, lift);
+  bool left = h2(cg, 5.0) * (w0 + w1) < w0;
   float beat = floor(uTime * 0.22 + h2(cl, 6.0) * 16.0);
   float thr = fract(ign(cl) + beat * 0.618034);
   float d = length(tc - (left ? uL.xy : uR.xy)) - (left ? uL.z : uR.z);
@@ -138,10 +141,12 @@ vec3 lifted(vec2 fp, float cx, float lift, float w0, float w1, float q){
 // Each column glides between its two nearest whole-pixel lifts, on its own phase, so the climb is smooth.
 vec3 rising(vec2 fp, float climb, float w0, float w1, float q){
   float cx = floor(fp.x / uCell);
-  if (uSpreadOn < 0.5) return lifted(fp, cx, 0.0, w0, w1, q);
+  float ox = uParOn * uPar.x;
+  float cxs = floor((fp.x - ox) / uCell);
+  if (uSpreadOn < 0.5) return lifted(fp, cx, 0.0, w0, w1, q, cxs);
   float x = climb + h2(vec2(mod(cx, 64.0), 0.0), 21.0);
   float lift = floor(x);
-  return mix(lifted(fp, cx, lift, w0, w1, q), lifted(fp, cx, lift + 1.0, w0, w1, q), x - lift);
+  return mix(lifted(fp, cx, lift, w0, w1, q, cxs), lifted(fp, cx, lift + 1.0, w0, w1, q, cxs), x - lift);
 }
 // Night outside every world: each cell is lent to one limb (more often the nearer one), and lit with that limb's
 // colours: the studio night for the hero world, the climbing seam for the spread worlds.
@@ -245,7 +250,7 @@ if (gl) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = (p, n) => gl.getUniformLocation(p, n);
-  const u = Object.fromEntries(['uRes', 'uCell', 'uTime', 'uHeroOn', 'uSpreadOn', 'uWide', 'uS', 'uPan', 'uWorld', 'uFace', 'uL', 'uR', 'uAccL', 'uAccR', 'uQ', 'uQN', 'uRimL', 'uBandL', 'uDeepL', 'uGndL', 'uRimR', 'uBandR', 'uDeepR', 'uGndR', 'uPix', 'uQW'].map(n => [n, U(prog, n)]));
+  const u = Object.fromEntries(['uRes', 'uCell', 'uTime', 'uHeroOn', 'uSpreadOn', 'uWide', 'uS', 'uPan', 'uWorld', 'uFace', 'uL', 'uR', 'uAccL', 'uAccR', 'uQ', 'uQN', 'uRimL', 'uBandL', 'uDeepL', 'uGndL', 'uRimR', 'uBandR', 'uDeepR', 'uGndR', 'uPix', 'uQW', 'uPar', 'uParOn'].map(n => [n, U(prog, n)]));
   const pu = Object.fromEntries(['uRes', 'uTime', 'uCell', 'uS', 'uArc', 'uPS', 'uWorld', 'uBlock', 'uTint'].map(n => [n, U(pprog, n)]));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const phone = matchMedia('(max-width: 760px)');
@@ -254,6 +259,14 @@ if (gl) {
   if (location.hash === '#work') spreadScene = 'work';
   const hexRGB = h => { const m = /#?([0-9a-f]{6})/i.exec(h || ''); const n = m ? parseInt(m[1], 16) : 0x8b7bff; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const t0 = performance.now();
+  // Pointer parallax for the work cone: lerped target, off for touch/coarse pointers and reduced motion.
+  const fine = matchMedia('(pointer: fine) and (hover: hover)');
+  let parTX = 0, parTY = 0, parX = 0, parY = 0, parOn = 0;
+  addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' || !fine.matches || reduce.matches) return;
+    parTX = (e.clientX / innerWidth) * 2 - 1; parTY = (e.clientY / innerHeight) * 2 - 1;
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { parTX = 0; parTY = 0; });
   let accL = [0.55, 0.48, 1], accR = [0.79, 0.83, 0.9], accTL = accL, accTR = accR;
   // Background palettes of the two spread scenes, as in the original (rim / band / deep / ground per world).
   const PAL = {
@@ -377,6 +390,10 @@ if (gl) {
     gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uCell, CELL); gl.uniform1f(u.uPix, RS); gl.uniform1f(u.uS, s);
     gl.uniform1f(u.uTime, time); gl.uniform1f(u.uHeroOn, out < 1 ? 1 : 0); gl.uniform1f(u.uSpreadOn, inn > 0 ? 1 : 0);
     gl.uniform1f(u.uWide, wide ? 1 : 0); gl.uniform1f(u.uPan, pan);
+    const parWant = (spreadScene === 'work' && inn > 0.001 && fine.matches && !reduce.matches) ? 1 : 0;
+    parOn += (parWant - parOn) * 0.05;
+    parX += (parTX - parX) * 0.06; parY += (parTY - parY) * 0.06;
+    gl.uniform2f(u.uPar, parX * 28 * s, parY * 28 * s); gl.uniform1f(u.uParOn, parOn);
     gl.uniform3fv(u.uWorld, world); gl.uniform3fv(u.uFace, faceC);
     gl.uniform3fv(u.uL, L); gl.uniform3fv(u.uR, Rr); gl.uniform3fv(u.uAccL, accL); gl.uniform3fv(u.uAccR, accR);
     gl.uniform3fv(u.uRimL, palCur[0][0]); gl.uniform3fv(u.uBandL, palCur[0][1]); gl.uniform3fv(u.uDeepL, palCur[0][2]); gl.uniform3fv(u.uGndL, palCur[0][3]);
