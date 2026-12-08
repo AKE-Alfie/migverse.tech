@@ -13,12 +13,13 @@ in vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
 const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uRes;      // canvas size in CSS px
-uniform float uCell, uTime, uHeroOn, uSpreadOn, uWide, uS, uPan;
+uniform float uCell, uTime, uHeroOn, uSpreadOn, uWide, uS, uPan, uPix;
 uniform vec3 uWorld, uFace, uL, uR;
 uniform vec3 uAccL, uAccR;
 uniform vec3 uRimL, uBandL, uDeepL, uGndL, uRimR, uBandR, uDeepR, uGndR;
 uniform vec4 uQ[${MAXQ}];
 uniform int uQN;
+uniform float uQW[${MAXQ}];
 out vec4 o;
 const vec3 SPACE = vec3(0.035, 0.035, 0.045);
 const vec3 LIMB = vec3(0.42, 0.68, 1.0);
@@ -41,7 +42,7 @@ float quiet(vec2 p){
     if (i >= uQN) break;
     vec4 r = uQ[i];
     float d = length(max(abs(p - (r.xy + r.zw) * 0.5) - (r.zw - r.xy) * 0.5, 0.0));
-    q = min(q, mix(0.28, 1.0, smoothstep(0.0, 70.0, d)));
+    q = min(q, mix(1.0, mix(0.3, 1.0, smoothstep(0.0, 70.0, d)), uQW[i]));
   }
   return q;
 }
@@ -173,7 +174,7 @@ vec3 studioGround(vec2 p, vec2 c, float d){
   return col + LIMB * (exp(d / (5.0 * uS)) * 0.45 + exp(d / (60.0 * uS)) * 0.06);
 }
 void main(){
-  vec2 fp = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);   // canvas px, y down
+  vec2 fp = vec2(gl_FragCoord.x * uPix, uRes.y - gl_FragCoord.y * uPix);   // CSS px, y down
   vec2 c = floor(fp / uCell);                                  // dither-cell index
   vec2 p = (c + 0.5) * uCell;
   float dh = length(p - uWorld.xy) - uWorld.z;   // > 0 outside the studio world
@@ -244,7 +245,7 @@ if (gl) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = (p, n) => gl.getUniformLocation(p, n);
-  const u = Object.fromEntries(['uRes', 'uCell', 'uTime', 'uHeroOn', 'uSpreadOn', 'uWide', 'uS', 'uPan', 'uWorld', 'uFace', 'uL', 'uR', 'uAccL', 'uAccR', 'uQ', 'uQN', 'uRimL', 'uBandL', 'uDeepL', 'uGndL', 'uRimR', 'uBandR', 'uDeepR', 'uGndR'].map(n => [n, U(prog, n)]));
+  const u = Object.fromEntries(['uRes', 'uCell', 'uTime', 'uHeroOn', 'uSpreadOn', 'uWide', 'uS', 'uPan', 'uWorld', 'uFace', 'uL', 'uR', 'uAccL', 'uAccR', 'uQ', 'uQN', 'uRimL', 'uBandL', 'uDeepL', 'uGndL', 'uRimR', 'uBandR', 'uDeepR', 'uGndR', 'uPix', 'uQW'].map(n => [n, U(prog, n)]));
   const pu = Object.fromEntries(['uRes', 'uTime', 'uCell', 'uS', 'uArc', 'uPS', 'uWorld', 'uBlock', 'uTint'].map(n => [n, U(pprog, n)]));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const phone = matchMedia('(max-width: 760px)');
@@ -261,6 +262,14 @@ if (gl) {
   };
   let palCur = PAL.skills.map(w => w.map(c => c.slice()));
   const FAR = [1e7, 1e7, 0];
+  const coinEl = document.querySelector('[data-coin]'), faceEl = document.querySelector('[data-face]');
+  const panelEls = {}, quietEls = {};
+  const heroQuietEls = [...document.querySelectorAll('.hero [data-quiet]')];
+  const boxW = [];
+  for (const sc of ['skills', 'work']) {
+    panelEls[sc] = [...document.querySelectorAll(`.spread[data-scene="${sc}"] .panel`)];
+    quietEls[sc] = [...document.querySelectorAll(`.spread[data-scene="${sc}"] [data-quiet]`)];
+  }
 
   function visibleArc(cx, cy, W, H) {
     const mid = Math.atan2(H / 2 - cy, W / 2 - cx);
@@ -293,7 +302,11 @@ if (gl) {
 
   function frame(now) {
     const W = canvas.clientWidth, H = canvas.clientHeight;
-    const cw = Math.max(1, Math.round(W)), ch = Math.max(1, Math.round(H));   // full CSS-pixel resolution, like the original; dither cells are CELL canvas px
+    // Internal resolution: one canvas pixel per 2 CSS px on desktop (the dither cell), upscaled with
+    // image-rendering: pixelated. Quarter of the fragments of a full-CSS-pixel canvas; same look (2 px cells).
+    const dpr = window.devicePixelRatio || 1;
+    const RS = Math.max(CELL, dpr > 2 ? dpr / 2 : 1);   // >= 2 CSS px per canvas pixel everywhere
+    const cw = Math.max(1, Math.round(W / RS)), ch = Math.max(1, Math.round(H / RS));   // full CSS-pixel resolution, like the original; dither cells are CELL canvas px
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     gl.viewport(0, 0, cw, ch);
     // --out: the hero (studio) world leaving, 0 = home. --in: the spread worlds arriving, 1 = in place.
@@ -303,8 +316,8 @@ if (gl) {
     const inn = Math.min(1, Math.max(0, parseFloat(cs.getPropertyValue('--in')) || 0));
     const s = Math.min(2, Math.max(0.5, Math.sqrt((cw * ch) / 2073600)));   // original uScale
     const narrow = W <= 760;
-    const coin = document.querySelector('[data-coin]').getBoundingClientRect();
-    const face = document.querySelector('[data-face]').getBoundingClientRect();
+    const coin = coinEl.getBoundingClientRect();
+    const face = faceEl.getBoundingClientRect();
     const fx = face.left + face.width / 2, fy = face.top + face.height / 2;
     let world;
     {
@@ -324,8 +337,7 @@ if (gl) {
     const wide = W >= 1280;
     let L, Rr;
     {
-      const els = [...document.querySelectorAll(`.spread[data-scene="${spreadScene}"] .panel`)];
-      const rc = els.map(e => e.getBoundingClientRect());
+      const rc = (panelEls[spreadScene] || []).map(e => e.getBoundingClientRect());
       if (rc.length === 2) {
         const C = rc.map(r => [r.left + r.width / 2, r.top + r.height / 2]);
         const len = Math.hypot(C[1][0] - C[0][0], C[1][1] - C[0][1]) || 1;
@@ -343,21 +355,21 @@ if (gl) {
     }
     if (narrow) { const t = 40 * H; L = [W / 2, H + 160 * s + t, t]; Rr = L; }
     if (inn <= 0.0005) { L = FAR; Rr = FAR; }
-    const active = document.querySelector('[data-scene][data-active]');
-    const panels = active?.querySelectorAll('.panel') || [];
+    const panels = inn > 0 ? (panelEls[spreadScene] || []) : [];
     if (panels.length === 2) { accTL = hexRGB(panels[0].style.getPropertyValue('--accent')); accTR = hexRGB(panels[1].style.getPropertyValue('--accent')); }
     const palT = PAL[spreadScene] || PAL.skills;
     for (let w = 0; w < 2; w++) for (let k = 0; k < 4; k++) palCur[w][k] = palCur[w][k].map((v, i) => v + (palT[w][k][i] - v) * 0.08);
     accL = accL.map((v, i) => v + (accTL[i] - v) * 0.08); accR = accR.map((v, i) => v + (accTR[i] - v) * 0.08);
     const boxes = [];
-    for (const el of active ? active.querySelectorAll('[data-quiet]') : []) {
-      const r = el.getBoundingClientRect();
-      if (r.width && r.bottom > 0 && r.top < H && boxes.length < MAXQ * 4) boxes.push(r.left, r.top, r.right, r.bottom);
-    }
-    const pan = Number(active?.style.getPropertyValue('--pan')) || 0;
+    boxW.length = 0;
+    const addQ = (els, w) => { for (const el of els) { const r = el.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < H && boxes.length < MAXQ * 4) { boxes.push(r.left, r.top, r.right, r.bottom); boxW.push(w); } } };
+    if (out < 1) addQ(heroQuietEls, 1 - out);
+    if (inn > 0) addQ(quietEls[spreadScene] || [], inn);
+    const spEl = document.querySelector(`.spread[data-scene="${spreadScene}"]`);
+    const pan = Number(spEl?.style.getPropertyValue('--pan')) || 0;
     const time = reduce.matches ? 0 : (now - t0) / 1000 + 20;
     gl.useProgram(prog);
-    gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uCell, CELL); gl.uniform1f(u.uS, s);
+    gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uCell, CELL); gl.uniform1f(u.uPix, RS); gl.uniform1f(u.uS, s);
     gl.uniform1f(u.uTime, time); gl.uniform1f(u.uHeroOn, out < 1 ? 1 : 0); gl.uniform1f(u.uSpreadOn, inn > 0 ? 1 : 0);
     gl.uniform1f(u.uWide, wide ? 1 : 0); gl.uniform1f(u.uPan, pan);
     gl.uniform3fv(u.uWorld, world); gl.uniform3fv(u.uFace, faceC);
@@ -366,17 +378,19 @@ if (gl) {
     gl.uniform3fv(u.uRimR, palCur[1][0]); gl.uniform3fv(u.uBandR, palCur[1][1]); gl.uniform3fv(u.uDeepR, palCur[1][2]); gl.uniform3fv(u.uGndR, palCur[1][3]);
     const q = new Float32Array(MAXQ * 4); q.set(boxes.slice(0, MAXQ * 4));
     gl.uniform4fv(u.uQ, q); gl.uniform1i(u.uQN, boxes.length / 4);
+    const qw = new Float32Array(MAXQ); qw.set(boxW.slice(0, MAXQ)); gl.uniform1fv(u.uQW, qw);
     gl.disable(gl.BLEND);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // drifting limb particles
     const desk = !phone.matches;
-    if (out < 1) particles(world, [L, Rr], [0.93, 0.95, 1], desk ? 30000 : 12000, W, H, CELL, s, time);
+    if (out < 1) particles(world, [L, Rr], [0.93, 0.95, 1], desk ? 30000 : 12000, W, H, CELL / RS, s, time);
     if (inn > 0) {
-      particles(L, [Rr, world], accL.map(v => Math.min(1, v * 1.1 + 0.1)), desk ? 15000 : 6000, W, H, CELL, s, time);
-      particles(Rr, [L, world], accR.map(v => Math.min(1, v * 1.1 + 0.1)), desk ? 15000 : 6000, W, H, CELL, s, time);
+      particles(L, [Rr, world], accL.map(v => Math.min(1, v * 1.1 + 0.1)), desk ? 15000 : 6000, W, H, CELL / RS, s, time);
+      particles(Rr, [L, world], accR.map(v => Math.min(1, v * 1.1 + 0.1)), desk ? 15000 : 6000, W, H, CELL / RS, s, time);
     }
-    requestAnimationFrame(frame);
+    if (!document.hidden) requestAnimationFrame(frame);
   }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) requestAnimationFrame(frame); });
   requestAnimationFrame(frame);
 }
