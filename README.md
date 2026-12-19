@@ -1,19 +1,31 @@
-# migverse.tech — Miguel Ramirez (Miggy)
+# migverse.tech
 
-A static, from-scratch rebuild of the layout, look and interactions of 0xfitz.dev, with Miguel's own content.
-0xfitz.dev is an Astro build whose source isn't public and has no license, so none of its code, images
-or personal content is reused. All HTML/CSS/JS/shader code and artwork here is original.
-Fonts: Geist / Geist Mono (SIL OFL, site/assets/fonts/OFL-LICENSE.txt). Icons: Lucide (ISC).
+Personal site of Miguel Ramirez (Miggy): https://migverse.tech/
 
-- Edit copy:   src/content.py   then   python3 tools/build.py   (writes site/index.html)
-- Swap photo:  run tools/make-photo.py on the new photo, then refresh og/favicon with tools/assets.js (local server on 8765).
-- Preview:     cd site && python3 -m http.server 8765
-- Deploy:      upload the contents of site/ (no build step on the host). Relative paths, works at any root.
-- Screenshots: cd tools && node shoot.js http://localhost:8765/ ../shots/new   (needs a local server)
+A single static page with a real-time WebGL2 background, plain HTML, CSS and JavaScript, no framework.
 
-## TODO (needs Miguel)
-- EMAIL in src/content.py is a placeholder (hello@migverse.tech). Create the mailbox or change it.
-- Photo: currently /workspace/jobs/Miguel_Ramirez_headshot.jpg. Run make-photo.py on the photo Miguel sent.
-- Miggy's social icons: add GitHub / CurseForge / Discord / X links to ALIAS["icons"] if he wants them shown.
-- The Miggy coin avatar is site/img/miggy-coin.webp (+ .png fallback; -64/-128 sizes for the brand and Back button). Source: /workspace/migverse-assets/miggy-coin-runed.png, exported by tools/coin (gitignored).
-- The portrait is shown in black and white, as on the original. To show it in colour, drop the grayscale filter on .face img in style.css.
+Design inspired by [0xfitz.dev](https://0xfitz.dev). All code, shaders and artwork here are original; no code, images or content from that site are used.
+
+## Layout
+
+- `src/content.py`: all site copy (hero, numbers, timeline, work and skills panels).
+- `tools/build.py`: generates `site/index.html` from `content.py`.
+- `site/`: the deployable site.
+  - `assets/field.js`: the WebGL2 background (dithered night sky, planet horizon, particles, pointer effects).
+  - `assets/app.js`: views, browser history, expanding rows, mobile paging.
+  - `assets/style.css`: styles and responsive layouts.
+- `tools/make-photo.py`: crops and exports the profile photo (WebP, JPEG, 64px thumbnail).
+- `tools/assets.js`: renders the favicon and the Open Graph image from a local preview.
+
+## Workflow
+
+- Edit copy: change `src/content.py`, then run `python3 tools/build.py`.
+- Preview: `cd site && python3 -m http.server 8765`, then open http://localhost:8765/.
+- Swap the photo: `python3 tools/make-photo.py PHOTO`, then refresh the favicon and OG image with `node tools/assets.js` (needs the preview server running).
+- Deploy: push to `main`. GitHub Actions publishes `site/` to GitHub Pages on the custom domain in `site/CNAME`.
+
+## Credits
+
+- Fonts: Geist and Geist Mono (SIL OFL 1.1, `site/assets/fonts/OFL-LICENSE.txt`).
+- Icons: Lucide (ISC).
+- Design inspiration: 0xfitz.dev.
